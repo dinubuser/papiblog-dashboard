@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>papiblog.ch — Instagram Dashboard</title>
+<style>
+  :root {
+    --primary: #E1306C;
+    --secondary: #833AB4;
+    --accent: #F77737;
+    --dark: #0d0d14;
+    --card: #14142a;
+    --card2: #1a1a35;
+    --text: #eaeaea;
+    --muted: #6b7280;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --grad: linear-gradient(135deg, #833AB4, #E1306C, #F77737);
+    --grad2: linear-gradient(135deg, #1e3a5f, #1a1a35);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--dark); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  .topbar { background: var(--grad); padding: 14px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 1.3rem; font-weight: 800; }
+  .topbar .meta { font-size: 0.8rem; opacity: 0.85; text-align:right; }
+
+  .container { max-width: 1340px; margin: 0 auto; padding: 24px 20px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 18px; }
+  .span2 { grid-column: span 2; }
+
+  .card { background: var(--card); border-radius: 14px; padding: 20px; border: 1px solid rgba(255,255,255,0.06); }
+  .card-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 12px; }
+
+  /* PROFILE */
+  .profile-card { background: var(--card); border-radius: 16px; padding: 24px; border: 1px solid rgba(255,255,255,0.06); display: flex; gap: 22px; align-items: flex-start; margin-bottom: 22px; position: relative; overflow: hidden; }
+  .profile-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--grad); }
+  .avatar-ring { width: 78px; height: 78px; border-radius: 50%; background: var(--grad); padding: 3px; flex-shrink: 0; }
+  .avatar-inner { width: 100%; height: 100%; border-radius: 50%; background: #222; display: flex; align-items: center; justify-content: center; font-size: 1.9rem; }
+  .profile-info h2 { font-size: 1.4rem; font-weight: 800; }
+  .profile-info .handle { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+  .profile-info .bio { margin-top: 8px; font-size: 0.85rem; color: #aab; line-height: 1.6; }
+  .profile-stats { display: flex; gap: 28px; margin-top: 14px; }
+  .pstat .val { font-size: 1.4rem; font-weight: 900; }
+  .pstat .lbl { font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
+  .niche-badge { position: absolute; top: 18px; right: 18px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.35); border-radius: 20px; padding: 6px 14px; font-size: 0.75rem; color: var(--green); font-weight: 700; }
+
+  /* METRICS */
+  .metric { background: var(--card); border-radius: 14px; padding: 20px; border: 1px solid rgba(255,255,255,0.06); }
+  .metric .icon { font-size: 1.6rem; margin-bottom: 8px; }
+  .metric .value { font-size: 2.1rem; font-weight: 900; line-height: 1; }
+  .metric .label { font-size: 0.72rem; color: var(--muted); margin-top: 5px; }
+  .metric .note { font-size: 0.78rem; margin-top: 8px; }
+  .up { color: var(--green); }
+  .warn { color: var(--yellow); }
+  .highlight { color: var(--primary); }
+
+  /* INSIGHT CARDS */
+  .insight { background: linear-gradient(135deg, rgba(225,48,108,0.1), rgba(131,58,180,0.1)); border: 1px solid rgba(225,48,108,0.25); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+  .insight:last-child { margin-bottom: 0; }
+  .insight-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--primary); font-weight: 700; margin-bottom: 5px; }
+  .insight-text { font-size: 0.88rem; line-height: 1.5; }
+  .insight-text strong { color: white; }
+
+  /* BAR CHARTS */
+  .bar-row { margin-bottom: 12px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 5px; }
+  .bar-track { background: rgba(255,255,255,0.07); border-radius: 100px; height: 8px; }
+  .bar-fill { height: 100%; border-radius: 100px; }
+  .bar-stories { background: linear-gradient(90deg, #E1306C, #833AB4); }
+  .bar-reels { background: linear-gradient(90deg, #833AB4, #4facfe); }
+  .bar-posts { background: linear-gradient(90deg, #F77737, #fcb045); }
+
+  /* GOAL BAR */
+  .goal-card { background: var(--card); border-radius: 14px; padding: 20px; border: 1px solid rgba(255,255,255,0.06); }
+  .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .goal-big { font-size: 1.8rem; font-weight: 900; }
+  .goal-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .goal-bar { background: rgba(255,255,255,0.08); border-radius: 100px; height: 14px; overflow: hidden; margin: 12px 0; }
+  .goal-fill { height: 100%; border-radius: 100px; background: var(--grad); }
+  .goal-labels { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); }
+
+  /* CONTENT ANALYSIS */
+  .top-post { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 12px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; }
+  .top-post:last-child { margin-bottom: 0; }
+  .post-rank { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800; flex-shrink: 0; }
+  .rank-1 { background: rgba(245,158,11,0.3); color: var(--yellow); border: 1px solid rgba(245,158,11,0.5); }
+  .rank-2 { background: rgba(156,163,175,0.2); color: #9ca3af; border: 1px solid rgba(156,163,175,0.3); }
+  .rank-3 { background: rgba(180,83,9,0.2); color: #d97706; border: 1px solid rgba(180,83,9,0.3); }
+  .rank-4 { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .rank-5 { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .post-info { flex: 1; }
+  .post-title { font-size: 0.82rem; font-weight: 600; line-height: 1.4; }
+  .post-meta { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+  .post-type-badge { font-size: 0.65rem; border-radius: 4px; padding: 2px 6px; font-weight: 700; }
+  .badge-carousel { background: rgba(59,130,246,0.2); color: #60a5fa; }
+  .badge-story { background: rgba(245,158,11,0.2); color: var(--yellow); }
+  .badge-reel { background: rgba(139,92,246,0.2); color: #a78bfa; }
+  .badge-post { background: rgba(225,48,108,0.2); color: #f472b6; }
+  .post-views { font-size: 1.1rem; font-weight: 800; flex-shrink: 0; }
+
+  /* HEATMAP - FOLLOWER ACTIVITY */
+  .heatmap-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .heatmap-time { font-size: 0.72rem; color: var(--muted); width: 36px; flex-shrink: 0; }
+  .heatmap-bar { height: 24px; border-radius: 6px; display: flex; align-items: center; padding: 0 8px; font-size: 0.7rem; font-weight: 700; min-width: 30px; }
+  .heat-best { background: rgba(225,48,108,0.85); color: white; }
+  .heat-high { background: rgba(131,58,180,0.6); color: white; }
+  .heat-mid { background: rgba(131,58,180,0.3); color: #c4b5fd; }
+  .heat-low { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .heat-label { font-size: 0.65rem; color: var(--muted); margin-left: 4px; }
+
+  /* STRATEGY */
+  .strategy-week { background: var(--card); border-radius: 14px; padding: 20px; border: 1px solid rgba(255,255,255,0.06); }
+  .week-tag { display: inline-block; background: var(--grad); border-radius: 6px; padding: 3px 10px; font-size: 0.7rem; font-weight: 800; margin-bottom: 10px; }
+  .week-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
+  .action-item { padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; gap: 10px; align-items: flex-start; }
+  .action-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .ai-icon { font-size: 1rem; flex-shrink: 0; margin-top: 1px; }
+  .ai-body { font-size: 0.84rem; line-height: 1.5; }
+  .ai-body strong { display: block; font-weight: 700; margin-bottom: 2px; }
+  .ai-body span { color: var(--muted); font-size: 0.78rem; }
+
+  /* HASHTAGS */
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tag { border-radius: 100px; padding: 5px 11px; font-size: 0.76rem; cursor: default; }
+  .tag-niche { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: #34d399; }
+  .tag-mid { background: rgba(247,119,55,0.15); border: 1px solid rgba(247,119,55,0.3); color: #fb923c; }
+  .tag-big { background: rgba(225,48,108,0.15); border: 1px solid rgba(225,48,108,0.3); color: #f472b6; }
+
+  /* CONTENT IDEAS */
+  .idea { background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 13px; margin-bottom: 9px; }
+  .idea:last-child { margin-bottom: 0; }
+  .idea-type { font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .idea-title { font-size: 0.88rem; font-weight: 600; margin-bottom: 3px; }
+  .idea-why { font-size: 0.76rem; color: var(--muted); }
+  .type-gold { color: var(--yellow); }
+  .type-blue { color: var(--blue); }
+  .type-pink { color: var(--primary); }
+
+  /* ALERT */
+  .alert-box { border-radius: 12px; padding: 14px 16px; display: flex; gap: 10px; align-items: flex-start; font-size: 0.85rem; line-height: 1.6; margin-bottom: 20px; }
+  .alert-green { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); }
+  .alert-yellow { background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); }
+  .alert-red { background: rgba(225,48,108,0.1); border: 1px solid rgba(225,48,108,0.3); }
+
+  /* CALENDAR */
+  .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; }
+  .cal-hd { text-align: center; font-size: 0.66rem; font-weight: 800; color: var(--muted); padding: 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .cal-day { border-radius: 10px; padding: 8px 6px; min-height: 72px; border: 1px solid rgba(255,255,255,0.05); font-size: 0.72rem; }
+  .cal-day .dn { font-weight: 800; font-size: 0.78rem; margin-bottom: 4px; color: var(--muted); }
+  .cal-day.today { border-color: var(--primary); background: rgba(225,48,108,0.08); }
+  .cal-day.today .dn { color: var(--primary); }
+  .cal-day.has-post { background: rgba(131,58,180,0.08); }
+  .cal-day.finish { border-color: var(--green); background: rgba(16,185,129,0.08); }
+  .ct { border-radius: 4px; padding: 2px 5px; font-size: 0.63rem; margin-top: 3px; display: block; line-height: 1.4; }
+  .ct-story { background: rgba(245,158,11,0.2); color: var(--yellow); }
+  .ct-carousel { background: rgba(59,130,246,0.2); color: #60a5fa; }
+  .ct-collab { background: rgba(16,185,129,0.2); color: var(--green); }
+  .ct-post { background: rgba(225,48,108,0.2); color: #f472b6; }
+  .ct-opt { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .weekend .dn { color: #555; }
+
+  /* SECTION TITLE */
+  h2.sec { font-size: 0.95rem; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  h2.sec::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.07); }
+
+  section { margin-bottom: 26px; }
+
+  /* TIPS */
+  .tip { background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.18); border-radius: 10px; padding: 13px 15px; margin-bottom: 9px; display: flex; gap: 10px; }
+  .tip:last-child { margin-bottom: 0; }
+  .tip .ti { font-size: 1.1rem; flex-shrink: 0; }
+  .tip .tt { font-size: 0.84rem; line-height: 1.6; }
+  .tip .tt strong { color: var(--green); display: block; margin-bottom: 2px; }
+
+  .legend { display: flex; gap: 14px; margin-bottom: 12px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: var(--muted); }
+  .ldot { width: 9px; height: 9px; border-radius: 3px; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .grid4 { grid-template-columns: repeat(2,1fr); }
+    .grid3, .grid2 { grid-template-columns: 1fr; }
+    .span2 { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📊 papiblog.ch — Instagram Dashboard</h1>
+  <div class="meta">@papiblog.ch · Dinu | 66 Posts · Stand: 29. Mai 2026<br>Sprint-Ziel: 244 Follower bis 12. Juni 2026</div>
+</div>
+
+<div class="container">
+
+  <!-- PROFIL -->
+  <div class="profile-card">
+    <div class="avatar-ring"><div class="avatar-inner">👨‍👧‍👦</div></div>
+    <div class="profile-info">
+      <h2>papiblog.ch</h2>
+      <div class="handle">@papiblog.ch · Digital Creator · instagram.com/papiblog.ch</div>
+      <div class="bio">Dinu | Rettungssanitäter → Trader → freier Papi 🚑📈<br>Vom Rettungsdienst zur finanziellen Freiheit · 3x Papi | Eltern & Gesundheitsberufe<br>Nebenbei traden — 0 Bullshit, 0 Filter</div>
+      <div class="profile-stats">
+        <div class="pstat"><div class="val">122</div><div class="lbl">Follower</div></div>
+        <div class="pstat"><div class="val">119</div><div class="lbl">Following</div></div>
+        <div class="pstat"><div class="val">66</div><div class="lbl">Beiträge</div></div>
+        <div class="pstat"><div class="val" style="color:var(--green)">~14.8%</div><div class="lbl">Engagement Rate</div></div>
+        <div class="pstat"><div class="val">473</div><div class="lbl">Erreichte Konten/30T</div></div>
+      </div>
+    </div>
+    <div class="niche-badge">🏆 Unique Nische:<br>Trading + Vaterschaft</div>
+  </div>
+
+  <!-- KEY ALERTS aus den echten Daten -->
+  <section>
+    <div class="alert-box alert-green">
+      <span>🎯</span>
+      <span><strong>Ziel:</strong> Von 122 auf <strong>244 Follower</strong> in 14 Tagen = <strong>+9 Follower/Tag</strong> nötig. Deine Engagement-Rate von ~14.8% ist bereits ausgezeichnet — das Fundament stimmt.</span>
+    </div>
+    <div class="alert-box alert-yellow">
+      <span>⚠️</span>
+      <span><strong>Kritische Erkenntnis aus deinen Daten:</strong> Deine Follower sind am aktivsten um <strong>9:00 Uhr</strong> (40 aktive Follower), NICHT abends. Poste ab sofort zwischen <strong>8:30–9:30 Uhr</strong>!</span>
+    </div>
+    <div class="alert-box alert-red">
+      <span>🔥</span>
+      <span><strong>Dein Gold-Content:</strong> Der Carousel "Die beste Trading-Ausbildung = mein Kind" hat 152 Aufrufe und 7 Interaktionen — das ist dein Winning Format. <strong>Trading + Vaterschaft</strong> ist deine unbesiegbare Nische. Mehr davon!</span>
+    </div>
+  </section>
+
+  <!-- REAL METRICS -->
+  <section>
+    <h2 class="sec">📈 Deine echten Instagram-Zahlen (letzte 30 Tage)</h2>
+    <div class="grid4">
+      <div class="metric">
+        <div class="icon">👥</div>
+        <div class="value">122</div>
+        <div class="label">Follower gesamt</div>
+        <div class="note warn">🎯 Ziel: 244 bis 12. Juni</div>
+      </div>
+      <div class="metric">
+        <div class="icon">👁️</div>
+        <div class="value">2'057</div>
+        <div class="label">Aufrufe (30 Tage)</div>
+        <div class="note up">473 erreichte Konten</div>
+      </div>
+      <div class="metric">
+        <div class="icon">💬</div>
+        <div class="value">18</div>
+        <div class="label">Interaktionen (30 Tage)</div>
+        <div class="note up">25 Konten haben reagiert</div>
+      </div>
+      <div class="metric">
+        <div class="icon">📊</div>
+        <div class="value">~14.8%</div>
+        <div class="label">Engagement Rate</div>
+        <div class="note up">✅ Sehr gut! (Ziel: >3%)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT MIX + FOLLOWER-AKTIVITÄT -->
+  <section>
+    <div class="grid2">
+
+      <!-- CONTENT ANALYSE -->
+      <div class="card">
+        <div class="card-title">Content-Mix Analyse</div>
+
+        <div style="margin-bottom: 18px;">
+          <div style="font-size: 0.8rem; font-weight: 700; margin-bottom: 10px; color: var(--muted);">AUFRUFE nach Content-Art</div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>📖 Stories</span><span style="color:var(--primary); font-weight:700;">87.4%</span></div>
+            <div class="bar-track"><div class="bar-fill bar-stories" style="width:87.4%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>🎬 Reels</span><span>10.9%</span></div>
+            <div class="bar-track"><div class="bar-fill bar-reels" style="width:10.9%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>🗂️ Beiträge</span><span>1.7%</span></div>
+            <div class="bar-track"><div class="bar-fill bar-posts" style="width:1.7%"></div></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size: 0.8rem; font-weight: 700; margin-bottom: 10px; color: var(--muted);">INTERAKTIONEN nach Content-Art</div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>📖 Stories</span><span>55.6%</span></div>
+            <div class="bar-track"><div class="bar-fill bar-stories" style="width:55.6%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>🗂️ Beiträge</span><span>38.9%</span></div>
+            <div class="bar-track"><div class="bar-fill bar-posts" style="width:38.9%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-meta"><span>🎬 Reels</span><span>5.6%</span></div>
+            <div class="bar-track"><div class="bar-fill bar-reels" style="width:5.6%"></div></div>
+          </div>
+        </div>
+
+        <div class="insight" style="margin-top:14px;">
+          <div class="insight-label">Schlussfolgerung</div>
+          <div class="insight-text"><strong>Stories</strong> sind dein Wachstumsmotor — täglich 4–6 Stories posten. <strong>Beiträge</strong> konvertieren gut für Interaktionen. Fokus: Stories für Reichweite, Carousels für Engagement.</div>
+        </div>
+      </div>
+
+      <!-- FOLLOWER AKTIVSTE ZEITEN -->
+      <div class="card">
+        <div class="card-title">Follower-Aktivität (Montag — deine echten Daten)</div>
+        <div style="margin-bottom: 6px;">
+          <div class="heatmap-row">
+            <span class="heatmap-time">0:00</span>
+            <div class="heatmap-bar heat-mid" style="width:calc(34/40*100%); max-width:220px;">34</div>
+            <span class="heat-label">hoch</span>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time">3:00</span>
+            <div class="heatmap-bar heat-mid" style="width:calc(37/40*100%); max-width:220px;">37</div>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time">6:00</span>
+            <div class="heatmap-bar heat-mid" style="width:calc(34/40*100%); max-width:220px;">34</div>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time" style="color:var(--primary);font-weight:800;">9:00 🔥</span>
+            <div class="heatmap-bar heat-best" style="width:100%; max-width:220px;">40 — PEAK!</div>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time">12:00</span>
+            <div class="heatmap-bar heat-mid" style="width:calc(37/40*100%); max-width:220px;">37</div>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time">15:00</span>
+            <div class="heatmap-bar heat-low" style="width:calc(9/40*100%); max-width:220px;">9</div>
+            <span class="heat-label">schwach</span>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time">18:00</span>
+            <div class="heatmap-bar heat-low" style="width:calc(9/40*100%); max-width:220px;">9</div>
+            <span class="heat-label">schwach</span>
+          </div>
+          <div class="heatmap-row">
+            <span class="heatmap-time">21:00</span>
+            <div class="heatmap-bar heat-high" style="width:calc(29/40*100%); max-width:220px;">29</div>
+          </div>
+        </div>
+        <div class="insight" style="margin-top:10px; background:rgba(225,48,108,0.08); border-color:rgba(225,48,108,0.3);">
+          <div class="insight-label" style="color:var(--primary);">Wichtigste Erkenntnis</div>
+          <div class="insight-text">Deine Follower sind um <strong>9:00 Uhr</strong> am aktivsten. Poste täglich zwischen <strong>08:30–09:15 Uhr</strong>. 15–18 Uhr ist tote Zone — dort niemals posten.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GOAL TRACKER -->
+  <section>
+    <div class="goal-card">
+      <div class="goal-header">
+        <div>
+          <div class="card-title">🎯 14-Tage Follower Sprint</div>
+          <div class="goal-big">122 → <span style="background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">244</span></div>
+          <div class="goal-sub">+122 Follower nötig · +9/Tag · Sprint: 29. Mai – 12. Juni 2026</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:2rem;font-weight:900;color:var(--yellow);">50%</div>
+          <div style="font-size:0.75rem;color:var(--muted);">Startpunkt</div>
+        </div>
+      </div>
+      <div class="goal-bar"><div class="goal-fill" style="width:50%"></div></div>
+      <div class="goal-labels"><span>0</span><span>122 (jetzt)</span><span>244 (Ziel)</span></div>
+
+      <div style="margin-top: 20px;">
+        <div class="card-title">Tagesweise Fortschritt eintragen (Follower-Anzahl am Abend)</div>
+        <div style="display:grid; grid-template-columns: repeat(7,1fr); gap:6px; margin-bottom:6px; margin-top:8px;">
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">29.5 (Fr)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">30.5 (Sa)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">31.5 (So)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">1.6 (Mo)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">2.6 (Di)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">3.6 (Mi)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">4.6 (Do)</div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(7,1fr); gap:6px; margin-bottom:10px;">
+          <input type="number" placeholder="122" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(7,1fr); gap:6px; margin-bottom:6px;">
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">5.6 (Fr)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">6.6 (Sa)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">7.6 (So)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">8.6 (Mo)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">9.6 (Di)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;">10.6 (Mi)</div>
+          <div style="font-size:0.68rem;color:var(--muted);text-align:center;color:var(--green);font-weight:700;">11.6 🏁</div>
+        </div>
+        <div style="display:grid; grid-template-columns: repeat(7,1fr); gap:6px;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="—" style="background:rgba(255,255,255,0.05);border:1px dashed rgba(255,255,255,0.15);border-radius:8px;padding:7px;color:white;font-size:0.85rem;text-align:center;outline:none;width:100%;">
+          <input type="number" placeholder="244" style="background:rgba(16,185,129,0.08);border:1px dashed rgba(16,185,129,0.4);border-radius:8px;padding:7px;color:var(--green);font-size:0.85rem;text-align:center;outline:none;width:100%;font-weight:800;">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOP CONTENT ANALYSE -->
+  <section>
+    <h2 class="sec">🏆 Top-Content Analyse (deine echten Daten)</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Top nach Aufrufen (30 Tage)</div>
+        <div class="top-post">
+          <div class="post-rank rank-1">1</div>
+          <div class="post-info">
+            <div class="post-title">KnowHow Transfer von @hoffmann.silvio an Community</div>
+            <div class="post-meta">13. Mai · <span class="post-type-badge badge-post">Beitrag</span></div>
+          </div>
+          <div class="post-views" style="color:var(--yellow)">342</div>
+        </div>
+        <div class="top-post">
+          <div class="post-rank rank-2">2</div>
+          <div class="post-info">
+            <div class="post-title">Teamcall Screenshot</div>
+            <div class="post-meta">3. Mai · <span class="post-type-badge badge-post">Beitrag</span></div>
+          </div>
+          <div class="post-views">200</div>
+        </div>
+        <div class="top-post" style="border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.05);">
+          <div class="post-rank rank-3">3</div>
+          <div class="post-info">
+            <div class="post-title" style="color:var(--green)">⭐ "Die beste Trading-Ausbildung = mein Kind" (Trading+Papa)</div>
+            <div class="post-meta">12. Mai · <span class="post-type-badge badge-carousel">Carousel</span></div>
+          </div>
+          <div class="post-views">152</div>
+        </div>
+        <div class="top-post">
+          <div class="post-rank rank-4">4</div>
+          <div class="post-info">
+            <div class="post-title">"19 Jahre Beziehung, 10 Jahre verheiratet, 3 Kinder"</div>
+            <div class="post-meta">3. Mai · <span class="post-type-badge badge-carousel">Carousel</span></div>
+          </div>
+          <div class="post-views">64</div>
+        </div>
+        <div class="top-post">
+          <div class="post-rank rank-5">5</div>
+          <div class="post-info">
+            <div class="post-title">Baby Foto (Familien-Moment)</div>
+            <div class="post-meta">23. Mai · <span class="post-type-badge badge-post">Beitrag</span></div>
+          </div>
+          <div class="post-views">59</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Top nach Interaktionen (30 Tage)</div>
+        <div class="top-post">
+          <div class="post-rank rank-1">1</div>
+          <div class="post-info">
+            <div class="post-title">Baby Foto (Familien-Moment)</div>
+            <div class="post-meta">23. Mai · <span class="post-type-badge badge-post">Beitrag</span></div>
+          </div>
+          <div class="post-views" style="color:var(--yellow)">10</div>
+        </div>
+        <div class="top-post" style="border-color:rgba(16,185,129,0.3); background:rgba(16,185,129,0.05);">
+          <div class="post-rank rank-2">2</div>
+          <div class="post-info">
+            <div class="post-title" style="color:var(--green)">⭐ "Trading-Ausbildung = mein Kind" Carousel</div>
+            <div class="post-meta">12. Mai · <span class="post-type-badge badge-carousel">Carousel</span></div>
+          </div>
+          <div class="post-views">7</div>
+        </div>
+        <div class="top-post">
+          <div class="post-rank rank-3">3</div>
+          <div class="post-info">
+            <div class="post-title">Selfie/Gesicht Video</div>
+            <div class="post-meta">5. Mai · <span class="post-type-badge badge-reel">Reel</span></div>
+          </div>
+          <div class="post-views">7</div>
+        </div>
+        <div class="top-post">
+          <div class="post-rank rank-4">4</div>
+          <div class="post-info">
+            <div class="post-title">Range Breaker Trading (45 Trades, 38 Wins)</div>
+            <div class="post-meta">23. Mai · <span class="post-type-badge badge-story">Story</span></div>
+          </div>
+          <div class="post-views">4</div>
+        </div>
+        <div class="top-post">
+          <div class="post-rank rank-5">5</div>
+          <div class="post-info">
+            <div class="post-title">KnowHow Transfer @hoffmann.silvio</div>
+            <div class="post-meta">13. Mai · <span class="post-type-badge badge-post">Beitrag</span></div>
+          </div>
+          <div class="post-views">4</div>
+        </div>
+
+        <div class="insight" style="margin-top:14px;">
+          <div class="insight-label">Dein Winning Pattern</div>
+          <div class="insight-text">Baby/Family Fotos = meiste Interaktionen. Trading+Papa Carousel = Balance aus Aufrufen UND Interaktionen. <strong>Kombiniere immer beides.</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT KALENDER -->
+  <section>
+    <h2 class="sec">📅 14-Tage Content-Kalender (auf deine Daten angepasst)</h2>
+    <div class="legend">
+      <div class="legend-item"><div class="ldot" style="background:rgba(245,158,11,0.5)"></div> Stories (täglich!)</div>
+      <div class="legend-item"><div class="ldot" style="background:rgba(59,130,246,0.5)"></div> Carousel (hauptsächlich)</div>
+      <div class="legend-item"><div class="ldot" style="background:rgba(16,185,129,0.5)"></div> Collab/Community</div>
+      <div class="legend-item"><div class="ldot" style="background:rgba(225,48,108,0.5)"></div> Statischer Post</div>
+    </div>
+    <div class="card">
+      <div class="cal-grid">
+        <div class="cal-hd">Mo</div><div class="cal-hd">Di</div><div class="cal-hd">Mi</div>
+        <div class="cal-hd">Do</div><div class="cal-hd">Fr</div>
+        <div class="cal-hd" style="color:var(--primary)">Sa</div><div class="cal-hd" style="color:var(--primary)">So</div>
+
+        <!-- LÜCKEN bis Fr 29 Mai (Fr = Tag 1) — fülle Mo-Do mit leer -->
+        <div class="cal-day" style="opacity:0.3;"><div class="dn">—</div></div>
+        <div class="cal-day" style="opacity:0.3;"><div class="dn">—</div></div>
+        <div class="cal-day" style="opacity:0.3;"><div class="dn">—</div></div>
+        <div class="cal-day" style="opacity:0.3;"><div class="dn">—</div></div>
+
+        <!-- FR 29 MAI -->
+        <div class="cal-day today has-post">
+          <div class="dn">29. Mai 🚀</div>
+          <span class="ct ct-story">📖 Stories: Intro "Wer bin ich?"</span>
+          <span class="ct ct-opt">⚙️ Profil-Highlights check</span>
+        </div>
+
+        <!-- SA 30 MAI -->
+        <div class="cal-day weekend has-post">
+          <div class="dn">30. Mai</div>
+          <span class="ct ct-carousel">🗂 Carousel: "Trading lernte mich besser zu atmen"</span>
+        </div>
+
+        <!-- SO 31 MAI -->
+        <div class="cal-day weekend has-post">
+          <div class="dn">31. Mai</div>
+          <span class="ct ct-story">📖 Q&A Story: "Was wollt ihr wissen?"</span>
+        </div>
+
+        <!-- MO 1 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">1. Jun</div>
+          <span class="ct ct-carousel">🗂 Carousel: "Als Papi traden — 5 Parallelen"</span>
+          <span class="ct ct-collab">🤝 5 Accounts anschreiben</span>
+        </div>
+
+        <!-- DI 2 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">2. Jun</div>
+          <span class="ct ct-story">📖 Behind Scenes: Morgenroutine</span>
+        </div>
+
+        <!-- MI 3 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">3. Jun</div>
+          <span class="ct ct-post">📸 Baby/Kind Foto + emotionale Caption</span>
+        </div>
+
+        <!-- DO 4 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">4. Jun</div>
+          <span class="ct ct-carousel">🗂 Carousel: "Fehler als Trader = Fehler als Vater"</span>
+        </div>
+
+        <!-- FR 5 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">5. Jun</div>
+          <span class="ct ct-story">📖 Umfrage: "Bist du auch Vater + Trader?"</span>
+        </div>
+
+        <!-- SA 6 JUNI -->
+        <div class="cal-day weekend has-post">
+          <div class="dn">6. Jun</div>
+          <span class="ct ct-collab">🤝 Collab Post live schalten</span>
+          <span class="ct ct-story">📖 Stories dazu</span>
+        </div>
+
+        <!-- SO 7 JUNI -->
+        <div class="cal-day weekend has-post">
+          <div class="dn">7. Jun</div>
+          <span class="ct ct-carousel">🗂 Carousel: "Mein Kind ist mein bester Trade"</span>
+        </div>
+
+        <!-- MO 8 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">8. Jun</div>
+          <span class="ct ct-story">📖 Q&A Antworten Stories</span>
+        </div>
+
+        <!-- DI 9 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">9. Jun</div>
+          <span class="ct ct-post">📸 Familien-Moment Foto (höchste Interaktionen!)</span>
+        </div>
+
+        <!-- MI 10 JUNI -->
+        <div class="cal-day has-post">
+          <div class="dn">10. Jun</div>
+          <span class="ct ct-carousel">🗂 Carousel: "Vom Rettungsdienst zum freien Papi"</span>
+        </div>
+
+        <!-- DO 11 JUNI -->
+        <div class="cal-day finish">
+          <div class="dn" style="color:var(--green)">11. Jun 🏁</div>
+          <span class="ct ct-carousel">🗂 Abschluss: "14 Tage Sprint — mein Wachstum"</span>
+        </div>
+
+        <!-- FR 12 JUNI (Zieldatum) -->
+        <div class="cal-day" style="border-color:rgba(16,185,129,0.5); background:rgba(16,185,129,0.06);">
+          <div class="dn" style="color:var(--green)">12. Jun 🎯</div>
+          <span class="ct" style="background:rgba(16,185,129,0.2);color:var(--green);">Ziel: 244 Follower!</span>
+        </div>
+
+        <!-- Lücken bis Sonntag -->
+        <div class="cal-day" style="opacity:0.3;"><div class="dn">13. Jun</div></div>
+        <div class="cal-day weekend" style="opacity:0.3;"><div class="dn">14. Jun</div></div>
+        <div class="cal-day weekend" style="opacity:0.3;"><div class="dn">15. Jun</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STRATEGIE -->
+  <section>
+    <h2 class="sec">🚀 Wachstumsstrategie — angepasst auf deine echten Daten</h2>
+    <div class="grid2">
+      <div class="strategy-week">
+        <div class="week-tag">WOCHE 1 · 29. Mai – 4. Juni</div>
+        <div class="week-title">Trading-Vaterschaft Nische etablieren</div>
+        <div class="action-item">
+          <span class="ai-icon">⏰</span>
+          <div class="ai-body">
+            <strong>Sofort: Posting-Zeit anpassen auf 8:30–9:15 Uhr</strong>
+            <span>Deine Follower sind um 9:00 Uhr am aktivsten (40 Aktive). Bisher postest du wahrscheinlich abends — das ist deine grösste Stellschraube. Zeitpunkt ändert alles.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">🗂️</span>
+          <div class="ai-body">
+            <strong>Tag 1-2: Dein Gold-Format wiederholen</strong>
+            <span>"Trading lernte mich besser zu atmen" / "Als Papi traden — 5 Parallelen" — Der Carousel "Trading = Kind" hat 152 Views &amp; 7 Interaktionen. Das ist dein Proof of Concept. Mach mehr davon.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">📖</span>
+          <div class="ai-body">
+            <strong>Täglich: 4–6 Stories (dein Hauptkanal!)</strong>
+            <span>87% deiner Aufrufe kommen von Stories. Nutze: Frage-Sticker, Umfragen, "Vorher/Nachher"-Slides, Behind-the-Scenes aus Rettungsdienst oder Trading. Jeden Tag, ohne Ausnahme.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">📸</span>
+          <div class="ai-body">
+            <strong>Tag 3: Baby/Kind Foto posten</strong>
+            <span>Dein Baby-Foto vom 23. Mai hat die meisten Interaktionen aller Posts (10). Poste jetzt wieder ein emotionales Familien-Foto um 9 Uhr. Einfache Geste: Kind schläft, Vaterhand — Caption: "Mein grösster Trade".</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">🤝</span>
+          <div class="ai-body">
+            <strong>Tag 3: 5 Trader-Väter per DM anschreiben</strong>
+            <span>Suche: Accounts die über Trading UND Familie schreiben. DM: "Hey [Name], dein Account [konkretes Lob]. Ich mache ähnliches mit [papiblog.ch]. Wäre offen für gegenseitige Erwähnung." Nicht copy-paste — echte Nachricht.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">💬</span>
+          <div class="ai-body">
+            <strong>Täglich 20 min: Kommentar-Engagement</strong>
+            <span>Kommentiere auf 10 Posts von: Schweizer Trader, Papa-Accounts, Rettungssanitäter-Accounts. Keine Emojis — echte Kommentare mit deiner Geschichte. "Als Papi von 3 und ehem. Rettungssanitäter kann ich das so gut nachvollziehen..."</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="strategy-week">
+        <div class="week-tag">WOCHE 2 · 5. – 12. Juni</div>
+        <div class="week-title">Skalieren mit bewiesenen Formaten</div>
+        <div class="action-item">
+          <span class="ai-icon">🔄</span>
+          <div class="ai-body">
+            <strong>Tag 8: Collab-Post veröffentlichen</strong>
+            <span>Gemeinsamer Post mit @hoffmann.silvio oder ähnlichen (dein #1 Post war ein KnowHow-Transfer mit ihm — da ist schon Beziehung). Beide taggen, beide in Stories teilen = doppelte Reichweite sofort.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">🎯</span>
+          <div class="ai-body">
+            <strong>Tag 9: Dein Story-Format auf eine neue Ebene</strong>
+            <span>"Mein Kind ist mein bester Trade" als Carousel — 8 Slides: 1 Trade-Begriff, 1 Vater-Begriff, abwechselnd. RSI = Resilienz. Stop Loss = wann Grenzen setzen. Dieser Carousel WIRD geteilt.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">📊</span>
+          <div class="ai-body">
+            <strong>Tag 10: Trading-Ergebnis-Story (dein Range Breaker Format)</strong>
+            <span>Dein Range Breaker Post (45 Trades, 38 Wins) hatte Interaktionen. Poste eine "Live-Woche" Serie in Stories: täglich ein Trade-Update. Leute schauen täglich rein = Follower-Bindung.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">🏥</span>
+          <div class="ai-body">
+            <strong>Tag 11: Deine einzigartige Geschichte nutzen</strong>
+            <span>"Vom Rettungsdienst zum freien Papi" — das ist deine Origin Story. Carousel mit deinem Weg: Rettungsdienst → 3 Kinder → Trading entdeckt → finanzielle Freiheit anstreben. NIEMAND hat diese Geschichte. Das ist viral-fähig.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">🏆</span>
+          <div class="ai-body">
+            <strong>Tag 14: Sprint-Recap posten</strong>
+            <span>Zeige dein Wachstum ehrlich: "+X Follower in 14 Tagen, ohne Videos, als 3-facher Papa, Rettungssanitäter und Trader." Danke Community. Kündige nächste Aktion an.</span>
+          </div>
+        </div>
+        <div class="action-item">
+          <span class="ai-icon">🔍</span>
+          <div class="ai-body">
+            <strong>Woche 2: Hashtags für deine Nische</strong>
+            <span>Nutze Trading UND Papa Hashtags gleichzeitig: #traderlife + #schweizerpapa + #papablog. Du besetzt eine Schnittmenge die kaum jemand hat. Wenig Konkurrenz = viel Chance.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENT IDEAS -->
+  <section>
+    <h2 class="sec">💡 Content-Ideen spezifisch für papiblog.ch (ohne Videos)</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Bewährte Formate (basierend auf deinen Top-Posts)</div>
+        <div class="idea">
+          <div class="idea-type type-gold">🏆 Gold-Format — Trading + Vaterschaft</div>
+          <div class="idea-title">"5 Trading-Lektionen die mir meine Kinder beigebracht haben"</div>
+          <div class="idea-why">Direkte Variation deines #3 Top-Posts. Bewiesenes Konzept — führe es weiter. Carousel, 8 Slides, 9 Uhr posten.</div>
+        </div>
+        <div class="idea">
+          <div class="idea-type type-gold">🏆 Hohe Interaktionen — Family Moment (kein Gesicht nötig!)</div>
+          <div class="idea-title">Kleine Füsse auf grossen Füssen / Händchenhalten + "Mein grösster Trade" Caption</div>
+          <div class="idea-why">Dein Baby-Foto hatte die meisten Interaktionen. Kein Gesicht nötig: Hände, Füsse, Rücken oder Silhouetten funktionieren genauso emotional — oft noch stärker, weil sich mehr Menschen damit identifizieren.</div>
+        </div>
+        <div class="idea">
+          <div class="idea-type type-blue">🗂 Carousel — Origin Story</div>
+          <div class="idea-title">"Vom Rettungsdienst zur finanziellen Freiheit — mein Weg in 10 Slides"</div>
+          <div class="idea-why">Deine Bio ist einzigartig. Diese Geschichte wird geteilt. Niemand hat genau deinen Weg.</div>
+        </div>
+        <div class="idea">
+          <div class="idea-type type-blue">🗂 Carousel — Beziehung/Familie</div>
+          <div class="idea-title">"19 Jahre mit ihr — was mich das über Trades gelehrt hat"</div>
+          <div class="idea-why">Dein Community-Post "19 Jahre Beziehung" hatte 64 Views. Erweitere das mit Trading-Parallel-Storytelling.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Neue Ideen für deine Nische</div>
+        <div class="idea">
+          <div class="idea-type type-pink">📖 Story-Serie</div>
+          <div class="idea-title">"Eine Woche als Trader-Vater" — tägliche Story-Doku</div>
+          <div class="idea-why">Morgens Trade, Mittags Kind, Abends Abschluss. Leute verfolgen deinen Alltag täglich — steigert die Story-Aufrufe massiv (87% deiner Aufrufe!).</div>
+        </div>
+        <div class="idea">
+          <div class="idea-type type-blue">🗂 Carousel — Schweizer Kontext</div>
+          <div class="idea-title">"Rettungsdienst-Mentalität im Trading: Was mich 10 Jahre Notfallmedizin gelehrt haben"</div>
+          <div class="idea-why">Du hast eine Perspektive die kein anderer Trader hat. Unter Druck cool bleiben — das kennt kein Trader besser als ein Rettungssanitäter. Viral-potenzial sehr hoch.</div>
+        </div>
+        <div class="idea">
+          <div class="idea-type type-pink">📸 Statischer Post — Visual ohne Gesicht</div>
+          <div class="idea-title">Zitat-Post: "Ich manage mein Risiko im Trade exakt wie bei einem Notfalleinsatz. Verluste begrenzen. Gewinne leben lassen."</div>
+          <div class="idea-why">Starkes, einzigartiges Zitat. Visual: deine Hand am Steuer / Chart auf Screen / Silhouette beim Sonnenuntergang. Wird geteilt und gespeichert.</div>
+        </div>
+        <div class="idea">
+          <div class="idea-type type-blue">🗂 Carousel — Eltern-Trader</div>
+          <div class="idea-title">"Warum Eltern bessere Trader sind als Singles — 7 Gründe"</div>
+          <div class="idea-why">Spricht gleichzeitig Trading-Community UND Eltern-Community an. Crossover = doppelte potenzielle Reichweite.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HASHTAGS -->
+  <section>
+    <h2 class="sec">#️⃣ Hashtag-Strategie für deine Unique Nische</h2>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Trading + Papa Kombinations-Hashtags (deine Unique Nische)</div>
+        <div class="tag-cloud" style="margin-bottom:14px;">
+          <span class="tag tag-niche">#traderpapa</span>
+          <span class="tag tag-niche">#papablogch</span>
+          <span class="tag tag-niche">#swisstrader</span>
+          <span class="tag tag-niche">#finanzielleffreiheitschweiz</span>
+          <span class="tag tag-niche">#vaterleben</span>
+          <span class="tag tag-niche">#schweizerpapa</span>
+          <span class="tag tag-niche">#rettungssanitäter</span>
+          <span class="tag tag-niche">#papiblogch</span>
+        </div>
+        <div class="card-title">Mittlere Reichweite (100k–1M)</div>
+        <div class="tag-cloud" style="margin-bottom:14px;">
+          <span class="tag tag-mid">#tradingschweiz</span>
+          <span class="tag tag-mid">#papablog</span>
+          <span class="tag tag-mid">#familienalltag</span>
+          <span class="tag tag-mid">#swissdad</span>
+          <span class="tag tag-mid">#daytrading</span>
+          <span class="tag tag-mid">#elternsein</span>
+          <span class="tag tag-mid">#swissfamily</span>
+        </div>
+        <div class="card-title">Grosse Hashtags (1M+)</div>
+        <div class="tag-cloud">
+          <span class="tag tag-big">#trading</span>
+          <span class="tag tag-big">#papa</span>
+          <span class="tag tag-big">#vater</span>
+          <span class="tag tag-big">#finanzielle freiheit</span>
+          <span class="tag tag-big">#baby</span>
+          <span class="tag tag-big">#dad</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Hashtag-Rezept pro Post</div>
+        <div class="tip">
+          <span class="ti">📌</span>
+          <div class="tt"><strong>Dein Mix pro Carousel-Post</strong>5 Nischen-Tags (papiblogch etc.) + 4 Mittlere (tradingschweiz, papablog) + 3 Grosse (trading, papa, familie) = 12 Hashtags total</div>
+        </div>
+        <div class="tip">
+          <span class="ti">📖</span>
+          <div class="tt"><strong>Stories: Max 3 Hashtags</strong>Stories brauchen weniger Hashtags. 1–2 Nischen-Tags reichen. Wichtiger: Location Schweiz taggen.</div>
+        </div>
+        <div class="tip">
+          <span class="ti">🔄</span>
+          <div class="tt"><strong>Wechsle die Hashtags ab</strong>Nutze nie exakt dieselbe Hashtag-Kombo zweimal hintereinander. Instagram wertet Wiederholung negativ. Halte 3 verschiedene Sets bereit.</div>
+        </div>
+        <div class="tip">
+          <span class="ti">🎯</span>
+          <div class="tt"><strong>Dein Alleinstellungsmerkmal</strong>#traderpapa und #rettungssanitäter gibt es kaum. Wenn jemand das sucht, findet er NUR dich. Das ist unbezahlbar.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHECKLISTE TÄGLICH -->
+  <section>
+    <h2 class="sec">✅ Tägliche Checkliste (30 min/Tag reicht)</h2>
+    <div class="grid3">
+      <div class="card">
+        <div class="card-title">☀️ Morgen (8:30–9:15 Uhr) — 10 min</div>
+        <div style="font-size:0.84rem;line-height:2.2;">
+          ☐ Story 1 posten (Morgenroutine/Trade-Setup)<br>
+          ☐ Beitrag/Carousel posten (wenn geplant)<br>
+          ☐ Auf alle Kommentare der letzten 24h antworten<br>
+          ☐ Location Switzerland hinzufügen
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🌞 Mittag (12:00–12:30 Uhr) — 10 min</div>
+        <div style="font-size:0.84rem;line-height:2.2;">
+          ☐ Story 2–3 posten (Einblick in Alltag)<br>
+          ☐ 5 Kommentare auf anderen Accounts hinterlassen<br>
+          ☐ Neue Follower begrüssen (DM oder Story-Reply)<br>
+          ☐ Umfrage/Frage-Sticker in Story nutzen
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">🌙 Abend (21:00 Uhr) — 10 min</div>
+        <div style="font-size:0.84rem;line-height:2.2;">
+          ☐ Story 4–5 posten (Tagesabschluss, Reflexion)<br>
+          ☐ 5 weitere Kommentare in Nische<br>
+          ☐ Follower-Zahl notieren<br>
+          ☐ Morgen-Content vorbereiten
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AGENT TOOLS -->
+  <section style="margin-top:22px;">
+    <h2 class="sec">🤖 Tools &amp; Agent</h2>
+    <div class="grid2">
+      <div class="card" style="border:1px solid rgba(225,48,108,0.3);background:linear-gradient(135deg,rgba(225,48,108,0.08),rgba(131,58,180,0.08));">
+        <div class="card-title">Carousel &amp; Story Agent starten</div>
+        <div style="font-size:0.86rem;margin-bottom:14px;color:#aab;line-height:1.6;">
+          Generiert Carousels, Stories und Captions für deine Nische (Trading + Vaterschaft). Kein Kindergesicht — immer alternative Visuals.
+        </div>
+        <div id="agent-cmd" style="background:rgba(0,0,0,0.45);border-radius:8px;padding:12px 14px;font-family:monospace;font-size:0.82rem;color:#10b981;margin-bottom:12px;word-break:break-all;">
+          python C:\Users\dinub\carousel_agent.py
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button id="copy-btn" onclick="copyCmd()" style="background:var(--grad);border:none;border-radius:8px;padding:9px 18px;color:white;font-size:0.82rem;font-weight:700;cursor:pointer;">
+            Befehl kopieren
+          </button>
+          <a href="../start_papiblog_agent.bat" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:9px 18px;color:white;font-size:0.82rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;">
+            .bat Datei (Doppelklick)
+          </a>
+        </div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:10px;">
+          Im Terminal: <code style="color:#F77737">carousel [Thema]</code> → dann <code style="color:#F77737">canva</code> → in Claude Code: <code style="color:#10b981">Canva erstellen</code>
+        </div>
+      </div>
+      <div class="card" style="border:1px solid rgba(59,130,246,0.3);background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(6,182,212,0.08));">
+        <div class="card-title">Canva Workflow — Schritt für Schritt</div>
+        <div style="font-size:0.84rem;line-height:2;color:#aab;">
+          <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;">
+            <span style="color:#E1306C;font-weight:800;min-width:22px;">1</span>
+            <span>Terminal öffnen → Befehl links einfügen + Enter</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;">
+            <span style="color:#E1306C;font-weight:800;min-width:22px;">2</span>
+            <span>Thema eingeben: <code style="color:#F77737">carousel Trading Morgenroutine</code></span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;">
+            <span style="color:#E1306C;font-weight:800;min-width:22px;">3</span>
+            <span>Design speichern: <code style="color:#F77737">canva</code></span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:4px;">
+            <span style="color:#E1306C;font-weight:800;min-width:22px;">4</span>
+            <span>Zu Claude Code wechseln → <code style="color:#10b981">Canva erstellen</code> sagen</span>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <span style="color:#10b981;font-weight:800;min-width:22px;">✓</span>
+            <span>Canva-Design erscheint direkt in deinem Account</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <div style="text-align:center;padding:20px;color:var(--muted);font-size:0.78rem;border-top:1px solid rgba(255,255,255,0.06);margin-top:22px;">
+    papiblog.ch Instagram Dashboard · Daten aus Instagram Professional Dashboard (Mai 2026) · Sprint: 29. Mai – 12. Juni 2026 · Ziel: 244 Follower
+  </div>
+
+<script>
+function copyCmd() {
+  navigator.clipboard.writeText('python C:\\Users\\dinub\\carousel_agent.py').then(function() {
+    var btn = document.getElementById('copy-btn');
+    var orig = btn.textContent;
+    btn.textContent = 'Kopiert!';
+    btn.style.background = '#10b981';
+    setTimeout(function() {
+      btn.textContent = orig;
+      btn.style.background = '';
+    }, 2000);
+  });
+}
+</script>
+
+</div>
+</body>
+</html>
