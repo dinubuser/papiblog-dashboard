@@ -3,7 +3,7 @@
 
 //@version=6
 indicator("5m/1m Scalping – Liquidity Sweep + FVG",
-          shorttitle        = "Scalp[5m/1m]",
+          shorttitle        = "BTC Scalp",
           overlay           = true,
           max_boxes_count   = 100,
           max_lines_count   = 200,
@@ -51,8 +51,7 @@ sweep_check() =>
     bool _bear = high[1] > high[2] and close[1] < high[2]
     [_bull, _bear]
 
-[htf_bull_raw, htf_bear_raw] =
-    request.security(syminfo.tickerid, htf, sweep_check(), lookahead = barmerge.lookahead_off)
+[htf_bull_raw, htf_bear_raw] = request.security(syminfo.tickerid, htf, sweep_check(), lookahead = barmerge.lookahead_off)
 
 int htf_t  = request.security(syminfo.tickerid, htf, time, lookahead = barmerge.lookahead_off)
 int htf_dt = ta.change(htf_t)
