@@ -9,6 +9,12 @@ indicator("5m/1m Scalping – Liquidity Sweep + FVG",
           max_lines_count   = 200,
           max_labels_count  = 100)
 
+// max_bars_back required for dynamic indexing inside the OB for-loop
+max_bars_back(open,  55)
+max_bars_back(close, 55)
+max_bars_back(high,  55)
+max_bars_back(low,   55)
+
 // ════════════════════════════════════════════════════════════════════════════
 //  INPUTS
 // ════════════════════════════════════════════════════════════════════════════
@@ -34,6 +40,13 @@ int  line_len    = input.int(20,     "Level Line Length (bars)", group = G2, min
 var string G3 = "Colours"
 color c_bull = input.color(color.new(#00e676, 75), "Bullish FVG Fill", group = G3)
 color c_bear = input.color(color.new(#f44336, 75), "Bearish FVG Fill", group = G3)
+
+var string G4 = "Order Block"
+bool  show_ob   = input.bool(true, "Show Order Block",   group = G4,
+    tooltip = "Markiert den letzten Orderblock (bearish vor Long / bullish vor Short) als gepunkteten Kasten.")
+int   ob_look   = input.int(10,   "OB Lookback (bars)", group = G4, minval = 3, maxval = 50)
+color c_ob_bull = input.color(color.new(#ff9800, 88), "Bull OB Fill",  group = G4)
+color c_ob_bear = input.color(color.new(#e91e63, 88), "Bear OB Fill",  group = G4)
 
 // ════════════════════════════════════════════════════════════════════════════
 //  5-MINUTE LIQUIDITY SWEEP  (non-repainting)
@@ -184,6 +197,41 @@ if show_fvg
         box.new(chart.point.from_index(bar_index - 2, bear_entry),
                 chart.point.from_index(bar_index + line_len, bear_bot),
                 border_color = color.red, bgcolor = c_bear, border_width = 1)
+
+// ════════════════════════════════════════════════════════════════════════════
+//  PLOT – ORDER BLOCK  (dotted box, extends right)
+//
+//  Bull OB: last bearish candle before the FVG impulse  → orange dotted box
+//  Bear OB: last bullish candle before the FVG impulse  → pink dotted box
+// ════════════════════════════════════════════════════════════════════════════
+if show_ob
+    if long_sig
+        int bull_ob_i = na
+        for i = 2 to ob_look
+            if close[i] < open[i]
+                bull_ob_i := i
+                break
+        if not na(bull_ob_i)
+            box.new(chart.point.from_index(bar_index - bull_ob_i, high[bull_ob_i]),
+                    chart.point.from_index(bar_index + line_len,   low[bull_ob_i]),
+                    border_color = color.orange,
+                    bgcolor      = c_ob_bull,
+                    border_style = line.style_dotted,
+                    border_width = 2)
+
+    if short_sig
+        int bear_ob_i = na
+        for i = 2 to ob_look
+            if close[i] > open[i]
+                bear_ob_i := i
+                break
+        if not na(bear_ob_i)
+            box.new(chart.point.from_index(bar_index - bear_ob_i, high[bear_ob_i]),
+                    chart.point.from_index(bar_index + line_len,   low[bear_ob_i]),
+                    border_color = color.fuchsia,
+                    bgcolor      = c_ob_bear,
+                    border_style = line.style_dotted,
+                    border_width = 2)
 
 // ════════════════════════════════════════════════════════════════════════════
 //  PLOT – ENTRY / SL / TP LEVELS  (chart.point API)
