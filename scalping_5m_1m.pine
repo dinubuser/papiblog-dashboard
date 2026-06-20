@@ -1,7 +1,7 @@
 // This source code is subject to the terms of the Mozilla Public License 2.0
 // © papiblog
 
-//@version=5
+//@version=6
 indicator("5m/1m Scalping – Liquidity Sweep + FVG",
           shorttitle        = "Scalp[5m/1m]",
           overlay           = true,
@@ -13,54 +13,54 @@ indicator("5m/1m Scalping – Liquidity Sweep + FVG",
 //  INPUTS
 // ════════════════════════════════════════════════════════════════════════════
 var string G1 = "Strategy"
-htf         = input.timeframe("5",   "HTF for Sweep Detection",       group = G1,
+string htf      = input.timeframe("5",   "HTF for Sweep Detection",        group = G1,
     tooltip = "Use 5 when running this indicator on the 1-minute chart.")
-rr          = input.float(2.0,  "Risk : Reward Ratio",                group = G1, minval = 0.5, step = 0.5)
-max_bars    = input.int(50,     "Max 1m Bars to Hunt FVG After Sweep",group = G1, minval = 5, maxval = 500)
-require_msb = input.bool(true,  "Require MSB Before FVG",             group = G1,
-    tooltip = "A 1m market-structure break (swing-high/low crossover) must occur before the FVG signal fires.")
-swing_len   = input.int(5,      "MSB Pivot Length",                   group = G1, minval = 2, maxval = 30)
-strict_fvg  = input.bool(true,  "Middle Candle Must Confirm Direction",group = G1,
-    tooltip = "Middle candle of the FVG 3-bar sequence must be bullish (long setup) or bearish (short setup).")
+float  rr       = input.float(2.0,  "Risk : Reward Ratio",                 group = G1, minval = 0.5, step = 0.5)
+int    max_bars = input.int(50,     "Max 1m Bars to Hunt FVG After Sweep", group = G1, minval = 5, maxval = 500)
+bool   req_msb  = input.bool(true,  "Require MSB Before FVG",              group = G1,
+    tooltip = "A 1m market-structure break must occur before the FVG entry fires.")
+int    sw_len   = input.int(5,      "MSB Pivot Length",                    group = G1, minval = 2, maxval = 30)
+bool   strict   = input.bool(true,  "Middle Candle Must Confirm Direction", group = G1,
+    tooltip = "Middle candle of the 3-bar FVG must be bullish (long) or bearish (short).")
 
 var string G2 = "Display"
-show_sweeps = input.bool(true,  "Show 5m Sweep Arrows",   group = G2)
-show_zone   = input.bool(true,  "Highlight Hunt Window",  group = G2)
-show_fvg    = input.bool(true,  "Show FVG Box",           group = G2)
-show_levels = input.bool(true,  "Show Entry / SL / TP",   group = G2)
-show_msb    = input.bool(false, "Show MSB Markers",       group = G2)
-line_len    = input.int(20,     "Level Line Length (bars)",group = G2, minval = 5)
+bool show_sweeps = input.bool(true,  "Show 5m Sweep Arrows",    group = G2)
+bool show_zone   = input.bool(true,  "Highlight Hunt Window",   group = G2)
+bool show_fvg    = input.bool(true,  "Show FVG Box",            group = G2)
+bool show_levels = input.bool(true,  "Show Entry / SL / TP",    group = G2)
+bool show_msb    = input.bool(false, "Show MSB Markers",        group = G2)
+int  line_len    = input.int(20,     "Level Line Length (bars)", group = G2, minval = 5)
 
 var string G3 = "Colours"
-c_bull = input.color(color.new(#00e676, 75), "Bullish FVG Fill", group = G3)
-c_bear = input.color(color.new(#f44336, 75), "Bearish FVG Fill", group = G3)
+color c_bull = input.color(color.new(#00e676, 75), "Bullish FVG Fill", group = G3)
+color c_bear = input.color(color.new(#f44336, 75), "Bearish FVG Fill", group = G3)
 
 // ════════════════════════════════════════════════════════════════════════════
 //  5-MINUTE LIQUIDITY SWEEP  (non-repainting)
 //
-//  Logic (evaluated in the 5m context via request.security):
-//    Bull sweep: 5m candle wicks BELOW prev 5m low, then CLOSES ABOVE it
-//                → buy-stop liquidity grabbed; expect move UP
-//    Bear sweep: 5m candle wicks ABOVE prev 5m high, then CLOSES BELOW it
-//                → sell-stop liquidity grabbed; expect move DOWN
+//  Evaluated inside request.security – [1]/[2] reference HTF (5m) bars:
+//    low[1]  = just-closed 5m candle      low[2] = the 5m bar before that
 //
-//  [1] / [2] inside the security block refer to HTF bars (5m), so:
-//    low[1]  = just-closed 5m candle    low[2] = the 5m bar before that
+//  Bull sweep: 5m wick goes BELOW prev 5m low, candle CLOSES back above it
+//              → buy-stop liquidity swept; expect move UP
+//  Bear sweep: 5m wick goes ABOVE prev 5m high, candle CLOSES back below it
+//              → sell-stop liquidity swept; expect move DOWN
 // ════════════════════════════════════════════════════════════════════════════
 sweep_check() =>
-    _bull = low[1]  < low[2]  and close[1] > low[2]
-    _bear = high[1] > high[2] and close[1] < high[2]
+    bool _bull = low[1]  < low[2]  and close[1] > low[2]
+    bool _bear = high[1] > high[2] and close[1] < high[2]
     [_bull, _bear]
 
 [htf_bull_raw, htf_bear_raw] =
     request.security(syminfo.tickerid, htf, sweep_check(), lookahead = barmerge.lookahead_off)
 
-htf_t  = request.security(syminfo.tickerid, htf, time, lookahead = barmerge.lookahead_off)
-new_5m = ta.change(htf_t) != 0   // true on the first 1m bar of each new 5m bar
+int htf_t  = request.security(syminfo.tickerid, htf, time, lookahead = barmerge.lookahead_off)
+int htf_dt = ta.change(htf_t)
 
 // Fire once – on the very first 1m bar after the 5m candle that swept closes
-bull_sweep = new_5m and htf_bull_raw
-bear_sweep = new_5m and htf_bear_raw
+bool new_5m    = not na(htf_dt) and htf_dt > 0
+bool bull_sweep = new_5m and htf_bull_raw
+bool bear_sweep = new_5m and htf_bear_raw
 
 // ════════════════════════════════════════════════════════════════════════════
 //  STATE MACHINE  –  track the active hunt window
@@ -87,24 +87,24 @@ if not na(hunt_start) and bar_index - hunt_start > max_bars
 // ════════════════════════════════════════════════════════════════════════════
 //  1-MINUTE MARKET STRUCTURE BREAK (MSB)
 //
-//  After a bullish 5m sweep the 1m chart should form a higher-high break
-//  (close crosses above the last confirmed pivot high = bullish ChoCH).
-//  After a bearish sweep: close crosses below the last pivot low.
+//  Bull setup: close crosses above the last confirmed pivot high (ChoCH up)
+//  Bear setup: close crosses below the last confirmed pivot low  (ChoCH down)
+//
+//  Pivot is confirmed sw_len bars after it occurred; price = high/low[sw_len]
 // ════════════════════════════════════════════════════════════════════════════
-ph = ta.pivothigh(high, swing_len, swing_len)
-pl = ta.pivotlow(low,  swing_len, swing_len)
+float ph = ta.pivothigh(high, sw_len, sw_len)
+float pl = ta.pivotlow(low,  sw_len, sw_len)
 
 var float last_ph = na
 var float last_pl = na
 
-// Pivot is detected swing_len bars after it actually occurred; price level = high/low[swing_len]
 if not na(ph)
-    last_ph := high[swing_len]
+    last_ph := high[sw_len]
 if not na(pl)
-    last_pl := low[swing_len]
+    last_pl := low[sw_len]
 
-msb_long_fire  = not na(last_ph) and ta.crossover(close,  last_ph)
-msb_short_fire = not na(last_pl) and ta.crossunder(close, last_pl)
+bool msb_long_fire  = not na(last_ph) and ta.crossover(close,  last_ph)
+bool msb_short_fire = not na(last_pl) and ta.crossunder(close, last_pl)
 
 var bool msb_long_ok  = false
 var bool msb_short_ok = false
@@ -122,47 +122,45 @@ if look_short and msb_short_fire
 // ════════════════════════════════════════════════════════════════════════════
 //  1-MINUTE FAIR VALUE GAP (FVG)
 //
-//  3-candle sequence (indices relative to current bar):
-//    candle 1 = [2]  (oldest)
-//    candle 2 = [1]  (middle / impulsive)
-//    candle 3 = [0]  (current)
+//  3-candle sequence (indices from oldest to newest):
+//    candle 1 = [2]   candle 2 = [1]   candle 3 = [0] (current)
 //
-//  Bullish FVG: high[2] < low      → price gap ABOVE candle 1
+//  Bullish FVG : high[2] < low      → gap exists above candle 1
 //    Entry  = high[2]  (lower FVG edge – long limit order)
 //    SL     = low[2]   (below candle 1)
-//    TP     = entry + risk * R:R
+//    TP     = entry + risk × R:R
 //
-//  Bearish FVG: low[2] > high      → price gap BELOW candle 1
+//  Bearish FVG : low[2] > high      → gap exists below candle 1
 //    Entry  = low[2]   (upper FVG edge – short limit order)
 //    SL     = high[2]  (above candle 1)
-//    TP     = entry − risk * R:R
+//    TP     = entry − risk × R:R
 // ════════════════════════════════════════════════════════════════════════════
-mid_bull = not strict_fvg or close[1] > open[1]   // middle candle bullish
-mid_bear = not strict_fvg or close[1] < open[1]   // middle candle bearish
+bool mid_bull = not strict or close[1] > open[1]
+bool mid_bear = not strict or close[1] < open[1]
 
-bull_fvg_cond = high[2] < low  and mid_bull
-bear_fvg_cond = low[2]  > high and mid_bear
+bool bull_fvg_cond = high[2] < low  and mid_bull
+bool bear_fvg_cond = low[2]  > high and mid_bear
 
-bull_entry = high[2]
-bull_top   = low
-bull_sl    = low[2]
-bull_risk  = bull_entry - bull_sl
-bull_tp    = bull_entry + bull_risk * rr
+float bull_entry = high[2]
+float bull_top   = low
+float bull_sl    = low[2]
+float bull_risk  = bull_entry - bull_sl
+float bull_tp    = bull_entry + bull_risk * rr
 
-bear_entry = low[2]
-bear_bot   = high
-bear_sl    = high[2]
-bear_risk  = bear_sl - bear_entry
-bear_tp    = bear_entry - bear_risk * rr
+float bear_entry = low[2]
+float bear_bot   = high
+float bear_sl    = high[2]
+float bear_risk  = bear_sl - bear_entry
+float bear_tp    = bear_entry - bear_risk * rr
 
 // ════════════════════════════════════════════════════════════════════════════
 //  SIGNAL GENERATION
 // ════════════════════════════════════════════════════════════════════════════
-msb_l_pass = not require_msb or msb_long_ok
-msb_s_pass = not require_msb or msb_short_ok
+bool msb_l_pass = not req_msb or msb_long_ok
+bool msb_s_pass = not req_msb or msb_short_ok
 
-long_sig  = look_long  and msb_l_pass and bull_fvg_cond and bull_risk > 0
-short_sig = look_short and msb_s_pass and bear_fvg_cond and bear_risk > 0
+bool long_sig  = look_long  and msb_l_pass and bull_fvg_cond and bull_risk > 0
+bool short_sig = look_short and msb_s_pass and bear_fvg_cond and bear_risk > 0
 
 // Consume the state so the signal fires only once per sweep
 if long_sig
@@ -171,77 +169,82 @@ if short_sig
     look_short := false
 
 // ════════════════════════════════════════════════════════════════════════════
-//  HELPERS
+//  HELPER
 // ════════════════════════════════════════════════════════════════════════════
-fmt(x) => str.tostring(x, format.mintick)
+fmt(float x) => str.tostring(x, format.mintick)
 
 // ════════════════════════════════════════════════════════════════════════════
-//  PLOT – FVG BOXES
+//  PLOT – FVG BOXES  (chart.point API)
 // ════════════════════════════════════════════════════════════════════════════
 if show_fvg
     if long_sig
-        box.new(bar_index - 2, bull_top, bar_index + line_len, bull_entry,
+        box.new(chart.point.from_index(bar_index - 2, bull_top),
+                chart.point.from_index(bar_index + line_len, bull_entry),
                 border_color = color.lime, bgcolor = c_bull, border_width = 1)
     if short_sig
-        box.new(bar_index - 2, bear_entry, bar_index + line_len, bear_bot,
+        box.new(chart.point.from_index(bar_index - 2, bear_entry),
+                chart.point.from_index(bar_index + line_len, bear_bot),
                 border_color = color.red, bgcolor = c_bear, border_width = 1)
 
 // ════════════════════════════════════════════════════════════════════════════
-//  PLOT – ENTRY / SL / TP LEVELS
+//  PLOT – ENTRY / SL / TP LEVELS  (chart.point API)
 // ════════════════════════════════════════════════════════════════════════════
 if show_levels
     if long_sig
-        line.new(bar_index, bull_entry, bar_index + line_len, bull_entry,
+        line.new(chart.point.from_index(bar_index,            bull_entry),
+                 chart.point.from_index(bar_index + line_len, bull_entry),
                  color = color.white, style = line.style_dashed, width = 2)
-        line.new(bar_index, bull_sl,    bar_index + line_len, bull_sl,
-                 color = color.red,   style = line.style_dotted, width = 1)
-        line.new(bar_index, bull_tp,    bar_index + line_len, bull_tp,
-                 color = color.teal,  style = line.style_dotted, width = 1)
-        label.new(bar_index + 1, bull_entry,
-                  "▲ LONG" +
+        line.new(chart.point.from_index(bar_index,            bull_sl),
+                 chart.point.from_index(bar_index + line_len, bull_sl),
+                 color = color.red, style = line.style_dotted, width = 1)
+        line.new(chart.point.from_index(bar_index,            bull_tp),
+                 chart.point.from_index(bar_index + line_len, bull_tp),
+                 color = color.teal, style = line.style_dotted, width = 1)
+        label.new(chart.point.from_index(bar_index + 1, bull_entry),
+                  "▲ LONG"           +
                   "\nEntry  " + fmt(bull_entry) +
                   "\nSL     " + fmt(bull_sl)    +
                   "\nTP     " + fmt(bull_tp)    +
-                  "\n1 : " + str.tostring(rr, "#.#"),
-                  color      = color.new(color.green, 5),
-                  textcolor  = color.white,
-                  style      = label.style_label_left,
-                  size       = size.small)
+                  "\n1 : "   + str.tostring(rr, "#.#"),
+                  color     = color.new(color.green, 5),
+                  textcolor = color.white,
+                  style     = label.style_label_left,
+                  size      = size.small)
 
     if short_sig
-        line.new(bar_index, bear_entry, bar_index + line_len, bear_entry,
+        line.new(chart.point.from_index(bar_index,            bear_entry),
+                 chart.point.from_index(bar_index + line_len, bear_entry),
                  color = color.white, style = line.style_dashed, width = 2)
-        line.new(bar_index, bear_sl,    bar_index + line_len, bear_sl,
-                 color = color.red,   style = line.style_dotted, width = 1)
-        line.new(bar_index, bear_tp,    bar_index + line_len, bear_tp,
-                 color = color.teal,  style = line.style_dotted, width = 1)
-        label.new(bar_index + 1, bear_entry,
-                  "▼ SHORT" +
+        line.new(chart.point.from_index(bar_index,            bear_sl),
+                 chart.point.from_index(bar_index + line_len, bear_sl),
+                 color = color.red, style = line.style_dotted, width = 1)
+        line.new(chart.point.from_index(bar_index,            bear_tp),
+                 chart.point.from_index(bar_index + line_len, bear_tp),
+                 color = color.teal, style = line.style_dotted, width = 1)
+        label.new(chart.point.from_index(bar_index + 1, bear_entry),
+                  "▼ SHORT"          +
                   "\nEntry  " + fmt(bear_entry) +
                   "\nSL     " + fmt(bear_sl)    +
                   "\nTP     " + fmt(bear_tp)    +
-                  "\n1 : " + str.tostring(rr, "#.#"),
-                  color      = color.new(color.red, 5),
-                  textcolor  = color.white,
-                  style      = label.style_label_left,
-                  size       = size.small)
+                  "\n1 : "   + str.tostring(rr, "#.#"),
+                  color     = color.new(color.red, 5),
+                  textcolor = color.white,
+                  style     = label.style_label_left,
+                  size      = size.small)
 
 // ════════════════════════════════════════════════════════════════════════════
 //  PLOT – SHAPE MARKERS
 // ════════════════════════════════════════════════════════════════════════════
-// 5m sweep arrows
 plotshape(show_sweeps and bull_sweep, "5m Bull Sweep",
           shape.triangleup,   location.belowbar, color.new(color.lime, 20), size = size.small)
 plotshape(show_sweeps and bear_sweep, "5m Bear Sweep",
           shape.triangledown, location.abovebar, color.new(color.red,  20), size = size.small)
 
-// MSB dots (optional)
 plotshape(show_msb and msb_long_fire  and look_long,  "MSB Bull",
           shape.circle, location.belowbar, color.lime, size = size.tiny)
 plotshape(show_msb and msb_short_fire and look_short, "MSB Bear",
           shape.circle, location.abovebar, color.red,  size = size.tiny)
 
-// Entry signal labels
 plotshape(long_sig,  "Long  Entry", shape.labelup,   location.belowbar,
           color.green, size = size.normal, text = "L", textcolor = color.white)
 plotshape(short_sig, "Short Entry", shape.labeldown,  location.abovebar,
